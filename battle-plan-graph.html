@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Battle Plan Graph</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #1a1a2e;
+      color: #eee;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    h1 {
+      margin-bottom: 15px;
+      color: #ffd700;
+      text-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+    }
+
+    .top-bar {
+      display: flex;
+      gap: 15px;
+      align-items: center;
+      margin-bottom: 15px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .tool-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: #16213e;
+      padding: 10px 15px;
+      border-radius: 8px;
+      border: 1px solid #0f3460;
+    }
+
+    .tool-group label {
+      font-size: 14px;
+      font-weight: 600;
+      color: #a0c4ff;
+    }
+
+    .btn {
+      padding: 8px 14px;
+      border: 2px solid transparent;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      opacity: 0.9;
+    }
+
+    .btn.active {
+      border-color: #ffd700;
+      box-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
+    }
+
+    .btn-blue { background-color: #2563eb; color: white; }
+    .btn-red { background-color: #dc2626; color: white; }
+    .btn-erase { background-color: #4b5563; color: white; }
+    .btn-clear { background-color: #7f1d1d; color: white; }
+    .btn-arrow { background-color: #f59e0b; color: #1a1a2e; }
+    .btn-shield { background-color: #10b981; color: white; }
+    .btn-sword { background-color: #8b5cf6; color: white; }
+
+    .canvas-container {
+      position: relative;
+      border: 2px solid #0f3460;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+
+    canvas {
+      display: block;
+      background-color: #0f172a;
+      cursor: crosshair;
+    }
+
+    .legend {
+      margin-top: 15px;
+      display: flex;
+      gap: 20px;
+      background: #16213e;
+      padding: 12px 25px;
+      border-radius: 8px;
+      border: 1px solid #0f3460;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .legend h3 {
+      color: #ffd700;
+      font-size: 16px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+    }
+
+    .legend-icon {
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .legend-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid white;
+    }
+
+    .legend-dot.blue { background-color: #2563eb; }
+    .legend-dot.red { background-color: #dc2626; }
+
+    .instructions {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #94a3b8;
+      text-align: center;
+      max-width: 800px;
+      line-height: 1.5;
+    }
+
+    .size-slider {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .size-slider input[type="range"] {
+      width: 100px;
+    }
+
+    .size-slider span {
+      font-size: 13px;
+      min-width: 20px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <h1>Battle Plan Graph</h1>
+
+  <div class="top-bar">
+    <div class="tool-group">
+      <label>Place:</label>
+      <button class="btn btn-blue active" id="btnAlly" onclick="setTool('ally')">Ally</button>
+      <button class="btn btn-red" id="btnEnemy" onclick="setTool('enemy')">Enemy</button>
+      <button class="btn btn-arrow" id="btnArrow" onclick="setTool('arrow')">Arrow</button>
+      <button class="btn btn-shield" id="btnShield" onclick="setTool('shield')">Shield</button>
+      <button class="btn btn-sword" id="btnSword" onclick="setTool('sword')">Sword</button>
+      <button class="btn btn-erase" id="btnErase" onclick="setTool('erase')">Erase</button>
+    </div>
+
+    <div class="tool-group size-slider">
+      <label>Size:</label>
+      <input type="range" id="sizeSlider" min="8" max="40" value="16">
+      <span id="sizeValue">16</span>
+    </div>
+
+    <div class="tool-group">
+      <button class="btn btn-clear" onclick="clearBoard()">Clear Board</button>
+    </div>
+  </div>
+
+  <div class="canvas-container">
+    <canvas id="battleCanvas" width="900" height="600"></canvas>
+  </div>
+
+  <div class="legend">
+    <h3>Key:</h3>
+    <div class="legend-item">
+      <div class="legend-dot blue"></div>
+      <span>Allied Forces</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot red"></div>
+      <span>Enemy Forces</span>
+    </div>
+    <div class="legend-item">
+      <span style="color:#f59e0b; font-size:18px;">&#10148;</span>
+      <span>Movement / Direction</span>
+    </div>
+    <div class="legend-item">
+      <span style="color:#10b981; font-size:16px;">&#128737;</span>
+      <span>Defending</span>
+    </div>
+    <div class="legend-item">
+      <span style="color:#8b5cf6; font-size:16px;">&#9876;</span>
+      <span>Attacking</span>
+    </div>
+  </div>
+
+  <p class="instructions">
+    <strong>Click</strong> to place dots, shields, or swords. <strong>Click & Drag</strong> to draw arrows (or move existing pieces).<br>
+    Use <strong>Erase</strong> to remove anything. Change <strong>Size</strong> to make pieces bigger or smaller.
+  </p>
+
+  <script>
+    const canvas = document.getElementById('battleCanvas');
+    const ctx = canvas.getContext('2d');
+    const sizeSlider = document.getElementById('sizeSlider');
+    const sizeValue = document.getElementById('sizeValue');
+
+    let currentTool = 'ally';
+    let pieces = []; // {type: 'ally'|'enemy'|'shield'|'sword', x, y, radius, color, rotation}
+    let arrows = []; // {x1, y1, x2, y2, color}
+    
+    let isDragging = false;
+    let dragIndex = -1;
+    let dragOffsetX = 0;
+    let dragOffsetY = 0;
+    
+    let arrowStart = null; // for drawing arrows
+    let tempArrowEnd = null;
+
+    const gridSize = 30;
+
+    function drawGrid() {
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= canvas.width; x += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvas.height);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= canvas.height; y += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y);
+        ctx.stroke();
+      }
+    }
+
+    function drawArrow(x1, y1, x2, y2, color) {
+      const headLen = 14;
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const angle = Math.atan2(dy, dx);
+      const length = Math.sqrt(dx*dx + dy*dy);
+      
+      if (length < 5) return;
+
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawShield(x, y, size, color) {
+      ctx.fillStyle = color;
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+      ctx.lineWidth = 2;
+      
+      ctx.beginPath();
+      ctx.moveTo(x, y - size);
+      ctx.bezierCurveTo(x + size * 1.2, y - size * 0.6, x + size, y + size * 0.8, x, y + size);
+      ctx.bezierCurveTo(x - size, y + size * 0.8, x - size * 1.2, y - size * 0.6, x, y - size);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      
+      // Cross detail
+      ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, y - size * 0.5);
+      ctx.lineTo(x, y + size * 0.5);
+      ctx.moveTo(x - size * 0.4, y);
+      ctx.lineTo(x + size * 0.4, y);
+      ctx.stroke();
+    }
+
+    function drawSword(x, y, size, color, rotation = 0) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rotation);
+      
+      ctx.fillStyle = color;
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+      ctx.lineWidth = 1.5;
+      
+      // Blade
+      ctx.beginPath();
+      ctx.moveTo(0, -size * 1.2);
+      ctx.lineTo(size * 0.25, -size * 0.2);
+      ctx.lineTo(size * 0.15, size * 0.2);
+      ctx.lineTo(-size * 0.15, size * 0.2);
+      ctx.lineTo(-size * 0.25, -size * 0.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      
+      // Guard
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(-size * 0.5, size * 0.15, size, size * 0.15);
+      
+      // Handle
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(-size * 0.1, size * 0.3, size * 0.2, size * 0.5);
+      
+      ctx.restore();
+    }
+
+    function drawDot(piece) {
+      ctx.beginPath();
+      ctx.arc(piece.x, piece.y, piece.radius, 0, Math.PI * 2);
+      ctx.fillStyle = piece.color;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(piece.x - piece.radius * 0.25, piece.y - piece.radius * 0.25, piece.radius * 0.3, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.25)';
+      ctx.fill();
+    }
+
+    function drawPieces() {
+      for (const piece of pieces) {
+        if (piece.type === 'ally' || piece.type === 'enemy') {
+          drawDot(piece);
+        } else if (piece.type === 'shield') {
+          drawShield(piece.x, piece.y, piece.radius, piece.color);
+        } else if (piece.type === 'sword') {
+          drawSword(piece.x, piece.y, piece.radius, piece.color, piece.rotation || 0);
+        }
+      }
+    }
+
+    function drawArrows() {
+      for (const arrow of arrows) {
+        drawArrow(arrow.x1, arrow.y1, arrow.x2, arrow.y2, arrow.color);
+      }
+    }
+
+    function drawTempArrow() {
+      if (arrowStart && tempArrowEnd) {
+        drawArrow(arrowStart.x, arrowStart.y, tempArrowEnd.x, tempArrowEnd.y, '#f59e0b');
+      }
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawGrid();
+      drawArrows();
+      drawTempArrow();
+      drawPieces();
+    }
+
+    function getMousePos(evt) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: evt.clientX - rect.left,
+        y: evt.clientY - rect.top
+      };
+    }
+
+    function getItemAt(x, y) {
+      // Check pieces first
+      for (let i = pieces.length - 1; i >= 0; i--) {
+        const p = pieces[i];
+        const dx = x - p.x;
+        const dy = y - p.y;
+        const hitRadius = (p.type === 'shield' || p.type === 'sword') ? p.radius * 1.5 : p.radius;
+        if (dx * dx + dy * dy <= hitRadius * hitRadius) {
+          return { type: 'piece', index: i };
+        }
+      }
+      // Check arrows
+      for (let i = arrows.length - 1; i >= 0; i--) {
+        const a = arrows[i];
+        const dist = pointToSegmentDistance(x, y, a.x1, a.y1, a.x2, a.y2);
+        if (dist < 10) {
+          return { type: 'arrow', index: i };
+        }
+      }
+      return null;
+    }
+
+    function pointToSegmentDistance(px, py, x1, y1, x2, y2) {
+      const l2 = (x1 - x2) ** 2 + (y1 - y2) ** 2;
+      if (l2 === 0) return Math.sqrt((px - x1) ** 2 + (py - y1) ** 2);
+      let t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2;
+      t = Math.max(0, Math.min(1, t));
+      const projX = x1 + t * (x2 - x1);
+      const projY = y1 + t * (y2 - y1);
+      return Math.sqrt((px - projX) ** 2 + (py - projY) ** 2);
+    }
+
+    canvas.addEventListener('mousedown', (e) => {
+      const pos = getMousePos(e);
+
+      if (currentTool === 'erase') {
+        const item = getItemAt(pos.x, pos.y);
+        if (item) {
+          if (item.type === 'piece') pieces.splice(item.index, 1);
+          if (item.type === 'arrow') arrows.splice(item.index, 1);
+          render();
+        }
+        return;
+      }
+
+      if (currentTool === 'arrow') {
+        arrowStart = pos;
+        return;
+      }
+
+      const item = getItemAt(pos.x, pos.y);
+      if (item && item.type === 'piece') {
+        isDragging = true;
+        dragIndex = item.index;
+        dragOffsetX = pos.x - pieces[item.index].x;
+        dragOffsetY = pos.y - pieces[item.index].y;
+      } else {
+        const radius = parseInt(sizeSlider.value);
+        let color, type;
+        if (currentTool === 'ally') { color = '#2563eb'; type = 'ally'; }
+        else if (currentTool === 'enemy') { color = '#dc2626'; type = 'enemy'; }
+        else if (currentTool === 'shield') { color = '#10b981'; type = 'shield'; }
+        else if (currentTool === 'sword') { color = '#8b5cf6'; type = 'sword'; }
+        pieces.push({ x: pos.x, y: pos.y, radius, color, type, rotation: 0 });
+        render();
+      }
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+      const pos = getMousePos(e);
+
+      if (currentTool === 'arrow' && arrowStart) {
+        tempArrowEnd = pos;
+        render();
+        return;
+      }
+
+      if (isDragging && dragIndex !== -1) {
+        pieces[dragIndex].x = pos.x - dragOffsetX;
+        pieces[dragIndex].y = pos.y - dragOffsetY;
+        render();
+      }
+    });
+
+    canvas.addEventListener('mouseup', (e) => {
+      if (currentTool === 'arrow' && arrowStart) {
+        const pos = getMousePos(e);
+        const dx = pos.x - arrowStart.x;
+        const dy = pos.y - arrowStart.y;
+        if (Math.sqrt(dx*dx + dy*dy) > 8) {
+          arrows.push({ x1: arrowStart.x, y1: arrowStart.y, x2: pos.x, y2: pos.y, color: '#f59e0b' });
+        }
+        arrowStart = null;
+        tempArrowEnd = null;
+        render();
+        return;
+      }
+
+      isDragging = false;
+      dragIndex = -1;
+    });
+
+    canvas.addEventListener('mouseleave', () => {
+      if (currentTool === 'arrow') {
+        arrowStart = null;
+        tempArrowEnd = null;
+        render();
+      }
+      isDragging = false;
+      dragIndex = -1;
+    });
+
+    // Touch support
+    function getTouchPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const touch = e.touches[0] || e.changedTouches[0];
+      return {
+        x: touch.clientX - rect.left,
+        y: touch.clientY - rect.top
+      };
+    }
+
+    canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const pos = getTouchPos(e);
+
+      if (currentTool === 'erase') {
+        const item = getItemAt(pos.x, pos.y);
+        if (item) {
+          if (item.type === 'piece') pieces.splice(item.index, 1);
+          if (item.type === 'arrow') arrows.splice(item.index, 1);
+          render();
+        }
+        return;
+      }
+
+      if (currentTool === 'arrow') {
+        arrowStart = pos;
+        return;
+      }
+
+      const item = getItemAt(pos.x, pos.y);
+      if (item && item.type === 'piece') {
+        isDragging = true;
+        dragIndex = item.index;
+        dragOffsetX = pos.x - pieces[item.index].x;
+        dragOffsetY = pos.y - pieces[item.index].y;
+      } else {
+        const radius = parseInt(sizeSlider.value);
+        let color, type;
+        if (currentTool === 'ally') { color = '#2563eb'; type = 'ally'; }
+        else if (currentTool === 'enemy') { color = '#dc2626'; type = 'enemy'; }
+        else if (currentTool === 'shield') { color = '#10b981'; type = 'shield'; }
+        else if (currentTool === 'sword') { color = '#8b5cf6'; type = 'sword'; }
+        pieces.push({ x: pos.x, y: pos.y, radius, color, type, rotation: 0 });
+        render();
+      }
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      const pos = getTouchPos(e);
+
+      if (currentTool === 'arrow' && arrowStart) {
+        tempArrowEnd = pos;
+        render();
+        return;
+      }
+
+      if (isDragging && dragIndex !== -1) {
+        pieces[dragIndex].x = pos.x - dragOffsetX;
+        pieces[dragIndex].y = pos.y - dragOffsetY;
+        render();
+      }
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', (e) => {
+      e.preventDefault();
+      if (currentTool === 'arrow' && arrowStart) {
+        const pos = getTouchPos(e);
+        const dx = pos.x - arrowStart.x;
+        const dy = pos.y - arrowStart.y;
+        if (Math.sqrt(dx*dx + dy*dy) > 8) {
+          arrows.push({ x1: arrowStart.x, y1: arrowStart.y, x2: pos.x, y2: pos.y, color: '#f59e0b' });
+        }
+        arrowStart = null;
+        tempArrowEnd = null;
+        render();
+        return;
+      }
+      isDragging = false;
+      dragIndex = -1;
+    }, { passive: false });
+
+    function setTool(tool) {
+      currentTool = tool;
+      arrowStart = null;
+      tempArrowEnd = null;
+      document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+      if (tool === 'ally') document.getElementById('btnAlly').classList.add('active');
+      if (tool === 'enemy') document.getElementById('btnEnemy').classList.add('active');
+      if (tool === 'arrow') document.getElementById('btnArrow').classList.add('active');
+      if (tool === 'shield') document.getElementById('btnShield').classList.add('active');
+      if (tool === 'sword') document.getElementById('btnSword').classList.add('active');
+      if (tool === 'erase') document.getElementById('btnErase').classList.add('active');
+      render();
+    }
+
+    function clearBoard() {
+      if (confirm('Clear everything from the board?')) {
+        pieces = [];
+        arrows = [];
+        render();
+      }
+    }
+
+    sizeSlider.addEventListener('input', () => {
+      sizeValue.textContent = sizeSlider.value;
+    });
+
+    // Rotate sword on double click
+    canvas.addEventListener('dblclick', (e) => {
+      const pos = getMousePos(e);
+      const item = getItemAt(pos.x, pos.y);
+      if (item && item.type === 'piece' && pieces[item.index].type === 'sword') {
+        pieces[item.index].rotation = (pieces[item.index].rotation || 0) + Math.PI / 4;
+        render();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
